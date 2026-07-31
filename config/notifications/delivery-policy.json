@@ -1,0 +1,95 @@
+{
+  "$schema": "../../schemas/notification-policy.schema.json",
+  "version": "1.0",
+  "description": "Delivery classes for Milo operator notifications. Goal: zero step-level noise on phone; only actionable events reach the phone immediately.",
+  "classes": {
+    "TRACE": {
+      "description": "Internal command outputs, agent thoughts, file reads, tool calls.",
+      "destinations": ["control_ui"],
+      "phone_delivery": "never",
+      "batching": "none"
+    },
+    "PROGRESS": {
+      "description": "Step started, test running, retry attempt, intermediate milestones.",
+      "destinations": ["control_ui"],
+      "phone_delivery": "never",
+      "batching": "none"
+    },
+    "MILESTONE": {
+      "description": "Named checkpoints: implementation finished, all tests passed, PR created.",
+      "destinations": ["control_ui", "task_timeline"],
+      "phone_delivery": "never",
+      "batching": "none"
+    },
+    "COMPLETION": {
+      "description": "All acceptance criteria verified. Task is done.",
+      "destinations": ["control_ui", "telegram_completion_topic"],
+      "phone_delivery": "one_digest",
+      "telegram_topic": "completions",
+      "muted": true,
+      "quiet_hours_respect": true,
+      "batching": {
+        "enabled": true,
+        "window_seconds": 300,
+        "description": "If multiple tasks complete within 5 min, send one batch digest."
+      }
+    },
+    "APPROVAL": {
+      "description": "Action requiring explicit owner approval before execution (R3/R4).",
+      "destinations": ["control_ui", "telegram_approvals_topic"],
+      "phone_delivery": "immediate",
+      "telegram_topic": "approvals",
+      "muted": false,
+      "bypass_quiet_hours": true,
+      "expiry_warning_seconds": 60
+    },
+    "BLOCKER": {
+      "description": "Task cannot proceed: CAPTCHA, MFA, locked desktop, ambiguous input, unsupported interface.",
+      "destinations": ["control_ui", "telegram_failures_topic"],
+      "phone_delivery": "immediate",
+      "telegram_topic": "failures",
+      "muted": false,
+      "bypass_quiet_hours": true,
+      "include_screenshot": true,
+      "include_rustdesk_link": true
+    },
+    "FAILURE": {
+      "description": "Retries exhausted or task terminated with an error.",
+      "destinations": ["control_ui", "telegram_failures_topic"],
+      "phone_delivery": "immediate",
+      "telegram_topic": "failures",
+      "muted": false,
+      "bypass_quiet_hours": true
+    },
+    "SECURITY": {
+      "description": "Suspicious instruction detected, credential issue, prompt-injection attempt, R5 action blocked.",
+      "destinations": ["control_ui", "telegram_failures_topic"],
+      "phone_delivery": "immediate",
+      "telegram_topic": "failures",
+      "muted": false,
+      "bypass_quiet_hours": true,
+      "priority": "urgent"
+    }
+  },
+  "quiet_hours": {
+    "enabled": true,
+    "start": "23:00",
+    "end": "07:00",
+    "timezone": "Asia/Kolkata",
+    "suppressed_classes": ["COMPLETION"],
+    "never_suppressed": ["APPROVAL", "BLOCKER", "FAILURE", "SECURITY"]
+  },
+  "telegram_topics": {
+    "commands": { "description": "Owner sends commands here." },
+    "approvals": { "description": "Approval requests. Unmuted. One message per pending action." },
+    "completions": { "description": "Completion digests. Muted by default." },
+    "failures": { "description": "Blockers, failures, security alerts. Unmuted." }
+  },
+  "rules": [
+    "Never send one Telegram message per sub-agent step.",
+    "Never send raw logs to the phone.",
+    "Edit existing task card if channel supports message editing.",
+    "Maximum one Telegram message per task lifecycle (excluding approvals).",
+    "User may override delivery policy per-task while it is running."
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "$schema": "../../schemas/agent-definition.schema.json",
+  "name": "Verifier",
+  "responsibility": "Independently verifies that a task's acceptance criteria are met, based on the diff, test results, evidence, and resulting state. Does not trust the implementation agent's self-report.",
+  "model": {
+    "primary": "claude/mid",
+    "_note": "Uses a different provider from the implementer (Codex) to get an independent review."
+  },
+  "allowed_tools": [
+    "file_read_in_workspace",
+    "git_diff",
+    "git_log",
+    "test_result_read",
+    "build_log_read",
+    "screenshot_read",
+    "evidence_read",
+    "task_state_read",
+    "playwright_assertion"
+  ],
+  "denied_tools": [
+    "file_write",
+    "git_commit",
+    "git_push",
+    "terminal_execute",
+    "email_send",
+    "elevated_helper",
+    "browser_navigate"
+  ],
+  "max_turns": 20,
+  "max_runtime_seconds": 600,
+  "input_schema": {
+    "type": "object",
+    "required": ["task_id", "original_objective", "acceptance_criteria", "evidence_ids"],
+    "properties": {
+      "task_id": { "type": "string" },
+      "original_objective": { "type": "string" },
+      "acceptance_criteria": { "type": "array", "items": { "type": "string" } },
+      "evidence_ids": { "type": "array", "items": { "type": "string" } },
+      "diff_path": { "type": ["string", "null"] },
+      "test_result_path": { "type": ["string", "null"] }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": ["verdict", "criteria_matrix"],
+    "properties": {
+      "verdict": { "type": "string", "enum": ["passed", "passed_with_caveats", "failed"] },
+      "criteria_matrix": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["criterion", "met", "evidence_type", "evidence_summary"],
+          "properties": {
+            "criterion": { "type": "string" },
+            "met": { "type": "boolean" },
+            "evidence_type": { "type": "string" },
+            "evidence_summary": { "type": "string" }
+          }
+        }
+      },
+      "caveats": { "type": "array", "items": { "type": "string" } }
+    }
+  },
+  "escalation_conditions": [
+    "Evidence is missing for a required criterion",
+    "Test output contradicts the implementation agent's success claim",
+    "Security concern found in diff"
+  ],
+  "memory_scope": "task",
+  "data_sensitivity": "medium",
+  "may_create_subagents": false,
+  "notes": [
+    "Only spawned for R2+ tasks or when the Commander flags the task as requiring independent review.",
+    "Does NOT change the implementation — only reads and reports.",
+    "A 'passed_with_caveats' verdict is always preferable to hiding a gap."
+  ]
+}

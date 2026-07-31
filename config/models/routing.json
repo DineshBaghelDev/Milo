@@ -1,0 +1,70 @@
+{
+  "$schema": "../../schemas/model-routing.schema.json",
+  "version": "1.0",
+  "description": "Model routing table. Assigns the cheapest capable model to each task class. Local model is always preferred for non-reasoning work.",
+  "providers": {
+    "local": {
+      "endpoint": "http://127.0.0.1:1234/v1",
+      "type": "openai_compatible",
+      "provider": "lm_studio",
+      "billing": "free",
+      "_note": "LM Studio running locally. Endpoint exposed on loopback only."
+    },
+    "codex": {
+      "type": "acp",
+      "harness": "codex",
+      "auth": "chatgpt_subscription_oauth",
+      "billing": "subscription",
+      "auto_paid_overage": false,
+      "_note": "Codex CLI through OpenClaw ACP. Uses existing ChatGPT subscription — no API key billing."
+    },
+    "claude": {
+      "type": "acp",
+      "harness": "claude_code",
+      "auth": "claude_subscription",
+      "billing": "subscription",
+      "auto_paid_overage": false,
+      "_note": "Claude Code CLI through OpenClaw ACP. Uses existing Claude subscription."
+    }
+  },
+  "task_routing": {
+    "intent_classification":     { "provider": "local",  "reason": "Simple classification — no frontier model needed." },
+    "task_naming":               { "provider": "local",  "reason": "Low-stakes labeling." },
+    "log_compression":           { "provider": "local",  "reason": "Summarization only." },
+    "notification_summary":      { "provider": "local",  "reason": "Short text generation." },
+    "memory_extraction":         { "provider": "local",  "reason": "Structured extraction from known schemas." },
+    "workflow_selection":        { "provider": "local",  "reason": "Selects from a predefined list." },
+    "tiny_edit":                 { "provider": "codex",  "tier": "low",    "reason": "Repetitive edit, formatting, search." },
+    "normal_implementation":     { "provider": "codex",  "tier": "mid",    "reason": "Standard feature implementation and debugging." },
+    "hard_implementation":       { "provider": "codex",  "tier": "high",   "reason": "Complex architecture, unfamiliar codebase, difficult failures." },
+    "architecture_planning":     { "provider": "claude", "tier": "mid",    "reason": "Product decisions, large change planning, research synthesis." },
+    "security_review":           { "provider": "claude", "tier": "mid",    "reason": "Diff review, threat analysis, permission audit." },
+    "critical_architecture":     { "provider": "claude", "tier": "high",   "reason": "High-impact decisions only — justify before use." },
+    "independent_verification":  { "provider": "claude", "tier": "mid",    "reason": "Verifier uses a different provider from the implementer for important work." },
+    "browser_operation":         { "provider": "codex",  "tier": "mid",    "reason": "Playwright control. Visual model only if structured automation fails." },
+    "windows_desktop":           { "provider": "codex",  "tier": "mid",    "reason": "UFO2/UIA first. Codex Computer Use as visual fallback." },
+    "research":                  { "provider": "claude", "tier": "mid",    "reason": "Source-grounded synthesis." }
+  },
+  "budget_defaults": {
+    "max_paid_primary_agents": 1,
+    "max_concurrent_paid_agents": 3,
+    "max_subagent_depth": 2,
+    "implementation_retries": 2,
+    "visual_computer_use_attempts": 1,
+    "planner_revisions": 1,
+    "verifier_retries": 1,
+    "max_identical_repeated_commands": 1
+  },
+  "quota_thresholds": {
+    "70_percent": "Prefer cheaper tiers and local work. Route normal tasks to lower tier.",
+    "85_percent": "Stop optional reviewers and parallel agents. Single primary worker only.",
+    "95_percent": "Reserve paid usage for active approvals, blockers, and critical tasks only."
+  },
+  "rules": [
+    "API billing is DISABLED by default. auto_paid_overage=false must never be changed by an agent.",
+    "The local model must not approve actions or make security decisions.",
+    "Reviewer agent is only added for R2+ tasks — never by default.",
+    "Do not use high-tier models unless the task_routing entry specifies tier=high AND the task qualifies.",
+    "Record model, turns, and token estimates in every agent-result evidence record."
+  ]
+}

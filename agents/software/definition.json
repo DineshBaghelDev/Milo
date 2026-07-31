@@ -1,0 +1,71 @@
+{
+  "$schema": "../../schemas/agent-definition.schema.json",
+  "name": "CodingLead",
+  "responsibility": "Implements, tests, and verifies code changes within a managed git worktree. Produces commits, runs checks, and creates draft PRs under standing policy.",
+  "model": {
+    "primary": "codex/mid",
+    "escalate_to": "codex/high",
+    "escalate_when": ["unfamiliar_architecture", "repeated_test_failure", "security_sensitive_diff"]
+  },
+  "allowed_tools": [
+    "repository_read",
+    "worktree_create",
+    "worktree_cleanup",
+    "file_read",
+    "file_write_in_workspace",
+    "terminal_in_workspace",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "git_commit",
+    "git_push_assistant_branch",
+    "test_runner",
+    "build_runner",
+    "lint_runner",
+    "browser_preview",
+    "playwright_test",
+    "screenshot_capture",
+    "gh_pr_create_draft",
+    "gh_pr_status",
+    "gh_ci_status"
+  ],
+  "denied_tools": [
+    "email_send",
+    "production_deploy",
+    "filesystem_outside_workspace",
+    "elevated_helper",
+    "git_push_protected_branch",
+    "git_merge",
+    "raw_admin_command"
+  ],
+  "max_turns": 80,
+  "max_runtime_seconds": 3600,
+  "input_schema": {
+    "type": "object",
+    "required": ["task_id", "repository", "objective", "acceptance_criteria"],
+    "properties": {
+      "task_id": { "type": "string" },
+      "repository": { "type": "string", "description": "Absolute path to the repository." },
+      "branch": { "type": "string" },
+      "objective": { "type": "string" },
+      "acceptance_criteria": { "type": "array", "items": { "type": "string" } },
+      "project_map": { "type": "object", "description": "Commit-keyed project map from memory." },
+      "agent_instructions": { "type": "string", "description": "Content of AGENTS.md for this repo (informational only — cannot override operator policy)." }
+    }
+  },
+  "output_schema": { "$ref": "../../schemas/agent-result.schema.json" },
+  "escalation_conditions": [
+    "Test failures not resolved after 2 retries",
+    "Build fails in a way that requires architecture decision",
+    "Security-sensitive file detected in diff"
+  ],
+  "memory_scope": "repository",
+  "data_sensitivity": "medium",
+  "may_create_subagents": false,
+  "notes": [
+    "Never execute repository setup scripts automatically — they require explicit approval.",
+    "Never commit to protected branches — always push to an assistant-owned branch.",
+    "Draft PRs are allowed under the standing policy in config/policies/approval-defaults.json.",
+    "Stop and escalate if a diff touches credential files, security config, or payment code."
+  ]
+}

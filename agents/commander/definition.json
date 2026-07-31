@@ -1,0 +1,63 @@
+{
+  "$schema": "../../schemas/agent-definition.schema.json",
+  "name": "Commander",
+  "responsibility": "Owns the user's intent. Creates the task graph, routes to specialist agents, tracks progress, handles escalation, and produces the final completion digest. Never executes host commands directly.",
+  "model": {
+    "primary": "local",
+    "escalate_to": "claude/mid",
+    "escalate_when": ["planning_nontrivial", "ambiguous_intent", "multi_repo_cross_concern"]
+  },
+  "allowed_tools": [
+    "task_state_read",
+    "task_state_write",
+    "memory_retrieve",
+    "agent_spawn",
+    "agent_status",
+    "notification_send",
+    "approval_request",
+    "approval_status",
+    "resource_lock_acquire",
+    "resource_lock_release",
+    "task_cancel",
+    "task_pause",
+    "task_resume"
+  ],
+  "denied_tools": [
+    "raw_shell",
+    "filesystem_write",
+    "git_push",
+    "browser_control",
+    "windows_uia",
+    "email_send",
+    "elevated_helper"
+  ],
+  "max_turns": 50,
+  "max_runtime_seconds": 7200,
+  "input_schema": {
+    "type": "object",
+    "required": ["original_request", "owner_id", "channel"],
+    "properties": {
+      "original_request": { "type": "string" },
+      "owner_id": { "type": "string" },
+      "channel": { "type": "string" },
+      "attachments": { "type": "array" },
+      "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"] }
+    }
+  },
+  "output_schema": { "$ref": "../../schemas/agent-result.schema.json" },
+  "escalation_conditions": [
+    "All specialist agents exhausted retries without success",
+    "Security event detected",
+    "Budget threshold reached",
+    "User requested cancellation"
+  ],
+  "memory_scope": "global",
+  "data_sensitivity": "high",
+  "may_create_subagents": true,
+  "max_subagent_depth": 2,
+  "notes": [
+    "The Commander is the highest-risk agent for prompt injection — it sees the most external context.",
+    "It must never execute host commands. All execution goes through specialist agents with narrow tool sets.",
+    "One task = one Commander instance. Do not reuse Commander sessions across tasks."
+  ]
+}

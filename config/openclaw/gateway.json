@@ -1,0 +1,43 @@
+{
+  "_comment": "OpenClaw Gateway base configuration for Milo AI PC Operator.",
+  "_docs": "https://docs.openclaw.ai/gateway/config",
+  "version": "1.0",
+  "gateway": {
+    "bind": "127.0.0.1",
+    "port": 18789,
+    "bind_mode": "loopback_only",
+    "_note": "Control UI must only be reachable over Tailscale — never exposed on a public port."
+  },
+  "owner": {
+    "identity_provider": "telegram",
+    "_note": "Telegram user ID is set in secrets (SecretRef: milo/owner-telegram-id) — never hardcoded here."
+  },
+  "daemon": {
+    "auto_start_on_login": true,
+    "health_check_interval_seconds": 30,
+    "heartbeat_timeout_seconds": 90
+  },
+  "state": {
+    "backend": "sqlite",
+    "path": "${USERPROFILE}/.openclaw/data/milo.db",
+    "backup_on_start": true,
+    "backup_dir": "E:/Projects/Milo/ai-pc-operator/scripts/backup/snapshots"
+  },
+  "logging": {
+    "level": "info",
+    "retention_days": 14,
+    "redact_patterns": [
+      "(?i)(api[_-]?key|token|secret|password|bearer|auth)[^\\s]*\\s*[:=]\\s*[^\\s,;\"']+",
+      "sk-[A-Za-z0-9]{20,}",
+      "Bearer\\s+[A-Za-z0-9._\\-]+"
+    ],
+    "_note": "Patterns are redacted before any log is stored or transmitted. Do NOT log to phone — Control UI only."
+  },
+  "workboard": {
+    "enabled": true
+  },
+  "task_ledger": {
+    "enabled": true,
+    "stale_running_task_timeout_seconds": 3600
+  }
+}

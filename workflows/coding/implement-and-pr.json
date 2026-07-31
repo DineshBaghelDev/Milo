@@ -1,0 +1,133 @@
+{
+  "$schema": "../../schemas/workflow.schema.json",
+  "id": "coding.implement-and-pr",
+  "name": "Implement and PR",
+  "description": "Full coding workflow: intake → project lookup → acceptance criteria → worktree → plan → implement → checks → runtime QA → independent verification → commit → push → draft PR → completion digest.",
+  "version": "1.0",
+  "steps": [
+    {
+      "id": "intake",
+      "name": "Intake and normalize",
+      "agent": "Commander",
+      "description": "Parse the owner's request. Identify repository, target branch, and any constraints. Ask one clarification if ambiguity affects consequence, recipient, target, amount, security, or acceptance criteria. Produce a structured task.",
+      "outputs": ["normalized_objective", "target_repository", "constraints", "acceptance_criteria"],
+      "risk": "R0"
+    },
+    {
+      "id": "project_lookup",
+      "name": "Load project map",
+      "agent": "Commander",
+      "description": "Compare current commit against the indexed commit in memory. Re-index changed files only. Load relevant module summaries. Pass to the coding agent as context.",
+      "outputs": ["project_map"],
+      "risk": "R0"
+    },
+    {
+      "id": "acceptance_criteria",
+      "name": "Define acceptance criteria",
+      "agent": "Commander",
+      "description": "If acceptance criteria were not explicit in the request, derive them from the objective. Every criterion must be verifiable by a specific evidence type.",
+      "outputs": ["acceptance_criteria_with_evidence_types"],
+      "risk": "R0"
+    },
+    {
+      "id": "worktree",
+      "name": "Create managed worktree",
+      "agent": "CodingLead",
+      "description": "Create a git worktree for this task on a new branch named 'assistant/<task-id>'. Set up project-local dependencies (npm install, pip install, etc.) within the worktree.",
+      "idempotency_key_template": "worktree.{task_id}",
+      "outputs": ["worktree_path", "branch_name"],
+      "risk": "R1",
+      "rollback": "Delete worktree on failure."
+    },
+    {
+      "id": "plan",
+      "name": "Plan implementation",
+      "agent": "CodingLead",
+      "description": "Produce a concise implementation plan: which files to change, what tests to write or update, what checks to run. One revision maximum if the plan fails review.",
+      "outputs": ["implementation_plan"],
+      "risk": "R0"
+    },
+    {
+      "id": "implement",
+      "name": "Implement changes",
+      "agent": "CodingLead",
+      "description": "Make the code changes within the worktree. Do not touch files outside the worktree or the target repository. Maximum 2 retries if checks fail.",
+      "outputs": ["changed_files", "diff"],
+      "risk": "R1",
+      "max_retries": 2
+    },
+    {
+      "id": "checks",
+      "name": "Run all project checks",
+      "agent": "CodingLead",
+      "description": "Run lint, type-check, build, and full test suite using the commands from the project map. Capture all output as evidence.",
+      "outputs": ["check_results", "build_log", "test_results"],
+      "risk": "R0",
+      "fail_fast": false
+    },
+    {
+      "id": "runtime_qa",
+      "name": "Runtime QA (if applicable)",
+      "agent": "CodingLead",
+      "description": "Start the application. Run Playwright tests for UI changes. Capture screenshots, console logs, network errors, and Playwright trace. Skip if the task has no UI component.",
+      "condition": "task.has_ui_component == true",
+      "outputs": ["screenshots", "playwright_trace", "console_errors"],
+      "risk": "R0"
+    },
+    {
+      "id": "verification",
+      "name": "Independent verification",
+      "agent": "Verifier",
+      "description": "Verifier reads the diff, test results, and evidence — not the implementation agent's self-report. Produces a criteria matrix with a passed/passed_with_caveats/failed verdict.",
+      "condition": "task.risk >= R2",
+      "outputs": ["verification_result", "criteria_matrix"],
+      "risk": "R0"
+    },
+    {
+      "id": "commit",
+      "name": "Commit changes",
+      "agent": "CodingLead",
+      "description": "Create a git commit in the worktree. Message format: '<type>: <summary>\\n\\n<body>'. Do NOT include secrets, generated dirs, or unrelated changes.",
+      "outputs": ["commit_sha"],
+      "risk": "R1"
+    },
+    {
+      "id": "push_branch",
+      "name": "Push assistant branch",
+      "agent": "CodingLead",
+      "description": "Push the assistant-owned branch to origin. Requires standing policy 'push_assistant_branch' for the target repository.",
+      "standing_policy_required": "push_assistant_branch",
+      "idempotency_key_template": "push.{task_id}.{commit_sha}",
+      "outputs": ["remote_branch_url"],
+      "risk": "R2"
+    },
+    {
+      "id": "draft_pr",
+      "name": "Create draft PR",
+      "agent": "CodingLead",
+      "description": "Open a draft PR from the assistant branch to the target branch. Title and body from the task objective and evidence summary. Requires standing policy 'create_draft_pr'.",
+      "standing_policy_required": "create_draft_pr",
+      "idempotency_key_template": "draft_pr.{task_id}",
+      "outputs": ["pr_url", "pr_number"],
+      "risk": "R2"
+    },
+    {
+      "id": "completion_digest",
+      "name": "Send completion digest",
+      "agent": "Commander",
+      "description": "Produce and send ONE completion message containing: objective, final status, what changed, criteria/evidence matrix, PR link, test results, screenshots, duration, model usage, caveats, and rollback availability.",
+      "notification_class": "COMPLETION",
+      "outputs": ["completion_report"],
+      "risk": "R0"
+    }
+  ],
+  "rollback_strategy": {
+    "worktree": "Delete worktree and branch if task is cancelled before push.",
+    "branch": "Close the draft PR and delete the remote branch on rollback.",
+    "notes": "Main repository branch is never modified directly. All changes live in the worktree until the PR is merged by the owner."
+  },
+  "standing_policies_required": [
+    "push_assistant_branch",
+    "create_draft_pr"
+  ]
+}
