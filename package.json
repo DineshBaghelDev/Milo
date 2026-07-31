@@ -1,0 +1,16 @@
+{
+  "name": "milo-operator",
+  "version": "0.1.0",
+  "description": "Milo — Local AI PC Operator. Policy engine and MCP tools for OpenClaw.",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "policy-server": "node src/mcp/policy-server.mjs",
+    "test": "node --test src/**/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0"
+  }
+}

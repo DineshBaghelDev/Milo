@@ -1,6 +1,7 @@
 """
 Patches ~/.openclaw/openclaw.json with Milo-specific settings.
 Only writes keys that are confirmed valid in the OpenClaw config schema.
+Run this script after any openclaw onboard/reinstall.
 """
 import json, os
 
@@ -25,9 +26,18 @@ c["models"]["providers"]["lm-studio"] = {
     ]
 }
 
+# ── 2. Milo policy MCP server ─────────────────────────────────────────────────
+c.setdefault("mcp", {}).setdefault("servers", {})
+c["mcp"]["servers"]["milo-policy"] = {
+    "command": "node",
+    "args": ["E:/Projects/Milo/src/mcp/policy-server.mjs"],
+    "env": {}
+}
+
 # Write back
 with open(config_path, "w", encoding="utf-8") as f:
     json.dump(c, f, indent=2)
 
 print("openclaw.json patched")
 print(f"LM Studio provider: {c['models']['providers'].get('lm-studio', {}).get('baseUrl')}")
+print(f"MCP servers: {list(c['mcp']['servers'].keys())}")
