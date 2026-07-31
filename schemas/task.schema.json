@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://milo-operator/schemas/task.schema.json",
+  "title": "Task",
+  "description": "A unit of work requested by the owner and tracked through the task ledger.",
+  "type": "object",
+  "required": ["id", "owner_id", "channel", "original_request", "normalized_objective", "status", "created_at"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid", "description": "Unique task identifier." },
+    "owner_id": { "type": "string", "description": "Telegram user ID or other channel identity of the owner." },
+    "channel": { "type": "string", "enum": ["telegram", "control_ui", "api", "schedule"], "description": "Channel through which the task was submitted." },
+    "conversation_id": { "type": ["string", "null"], "description": "Channel-specific conversation/thread ID." },
+    "target_device": { "type": ["string", "null"], "description": "Target device hostname if multi-device." },
+    "target_workspace": { "type": ["string", "null"], "description": "Primary workspace path or repository for this task." },
+    "original_request": { "type": "string", "description": "The raw text/voice-transcript of the owner's request." },
+    "normalized_objective": { "type": "string", "description": "Structured plain-English objective produced by intake." },
+    "constraints": { "type": "array", "items": { "type": "string" }, "description": "Constraints stated by the owner (e.g. 'do not touch the payments module')." },
+    "acceptance_criteria": { "type": "array", "items": { "type": "string" }, "description": "Explicit pass/fail criteria for task completion." },
+    "risk": { "type": "string", "enum": ["R0", "R1", "R2", "R3", "R4"], "description": "Highest risk class of any action in this task." },
+    "priority": { "type": "string", "enum": ["low", "normal", "high", "urgent"], "default": "normal" },
+    "status": {
+      "type": "string",
+      "enum": ["RECEIVED", "PLANNING", "QUEUED", "RUNNING", "WAITING_FOR_DEVICE", "WAITING_FOR_APPROVAL", "WAITING_FOR_USER", "VERIFYING", "SUCCEEDED", "SUCCEEDED_WITH_CAVEATS", "BLOCKED", "FAILED", "CANCELLED", "ROLLING_BACK", "ROLLED_BACK"]
+    },
+    "notification_policy": {
+      "type": "object",
+      "properties": {
+        "send_progress": { "type": "boolean", "default": false },
+        "send_milestones": { "type": "boolean", "default": false },
+        "completion_channel": { "type": "string", "default": "muted_digest" }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "properties": {
+        "max_paid_agents": { "type": "integer", "default": 3 },
+        "max_subagent_depth": { "type": "integer", "default": 2 },
+        "max_wall_time_seconds": { "type": ["integer", "null"] },
+        "paid_model_turns_estimate": { "type": ["integer", "null"] }
+      }
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "started_at": { "type": ["string", "null"], "format": "date-time" },
+    "completed_at": { "type": ["string", "null"], "format": "date-time" },
+    "parent_task_id": { "type": ["string", "null"], "format": "uuid" },
+    "schedule_id": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

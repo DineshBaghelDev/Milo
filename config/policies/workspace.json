@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schemas/workspace-policy.schema.json",
+  "version": "1.0",
+  "description": "Folder allowlist and denylist for the Milo AI PC Operator. Agents may only read/write within allowed paths. Denied paths are blocked regardless of allowlist overlap.",
+  "allowed": [
+    "E:\\Projects\\*",
+    "E:\\Projects\\Milo\\ai-pc-operator\\*",
+    "%TEMP%\\milo-operator\\*",
+    "%USERPROFILE%\\Downloads\\milo-quarantine\\*"
+  ],
+  "denied": [
+    "%USERPROFILE%\\.ssh\\*",
+    "%USERPROFILE%\\.gnupg\\*",
+    "%APPDATA%\\1Password\\*",
+    "%APPDATA%\\Bitwarden\\*",
+    "%APPDATA%\\KeePass\\*",
+    "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\*",
+    "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\*",
+    "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*",
+    "%APPDATA%\\Microsoft\\Credentials\\*",
+    "%LOCALAPPDATA%\\Microsoft\\Credentials\\*",
+    "C:\\Windows\\System32\\*",
+    "C:\\Windows\\SysWOW64\\*",
+    "%USERPROFILE%\\AppData\\Roaming\\Microsoft\\Protect\\*",
+    "%USERPROFILE%\\Documents\\Personal\\*",
+    "%USERPROFILE%\\Documents\\Finance\\*",
+    "%USERPROFILE%\\Documents\\Legal\\*"
+  ],
+  "notes": [
+    "Agents must check allowed/denied at the START of each file operation — not just at planning time.",
+    "Environment variables (%APPDATA%, %USERPROFILE%, etc.) must be expanded before comparison.",
+    "Glob patterns use recursive ** only when explicitly listed — single * matches one path segment.",
+    "A path matching both allowed and denied is DENIED. Denied takes precedence.",
+    "New allowed paths require a human-approved config change — agents cannot self-expand this list.",
+    "Downloads go to the milo-quarantine folder and are malware-scanned before use."
+  ]
+}

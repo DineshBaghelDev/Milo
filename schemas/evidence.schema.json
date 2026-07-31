@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://milo-operator/schemas/evidence.schema.json",
+  "title": "Evidence",
+  "description": "A piece of evidence that a task step met one or more acceptance criteria.",
+  "type": "object",
+  "required": ["id", "task_id", "step_id", "type", "created_at"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "task_id": { "type": "string", "format": "uuid" },
+    "step_id": { "type": "string", "format": "uuid" },
+    "criterion_id": { "type": ["string", "null"], "description": "Which acceptance criterion this evidence satisfies." },
+    "type": {
+      "type": "string",
+      "enum": ["api_assertion", "test_result", "build_log", "e2e_result", "dom_assertion", "screenshot", "visual_review", "user_confirmation", "external_id", "diff"],
+      "description": "Evidence type in the hierarchy (lower index = stronger)."
+    },
+    "artifact_path": { "type": ["string", "null"], "description": "Local path to the evidence file (screenshot, trace, log)." },
+    "structured_value": { "type": ["object", "null"], "description": "Machine-readable result (e.g. test pass/fail counts, assertion result)." },
+    "summary": { "type": ["string", "null"], "description": "Human-readable one-line summary." },
+    "hash": { "type": ["string", "null"], "description": "SHA-256 of the artifact file for integrity verification." },
+    "created_at": { "type": "string", "format": "date-time" },
+    "redacted": { "type": "boolean", "default": false, "description": "True if sensitive content has been scrubbed from this record." }
+  },
+  "additionalProperties": false
+}

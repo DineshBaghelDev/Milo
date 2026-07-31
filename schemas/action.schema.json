@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://milo-operator/schemas/action.schema.json",
+  "title": "Action",
+  "description": "A typed, hashable unit of side effect. Used to compute approval hashes and idempotency keys.",
+  "type": "object",
+  "required": ["action_type", "task_id", "step_id", "target", "risk", "idempotency_key", "action_hash"],
+  "properties": {
+    "action_type": { "type": "string", "description": "Namespaced action type, e.g. 'git.push', 'email.send', 'file.delete'." },
+    "task_id": { "type": "string", "format": "uuid" },
+    "step_id": { "type": "string", "format": "uuid" },
+    "target": { "type": "string", "description": "Primary target of the action (path, URL, email address, repo name, etc.)." },
+    "payload": { "type": "object", "description": "Action-specific payload (diff, body, command, parameters)." },
+    "risk": { "type": "string", "enum": ["R0", "R1", "R2", "R3", "R4", "R5"] },
+    "side_effects": { "type": "array", "items": { "type": "string" }, "description": "Human-readable list of side effects." },
+    "reversible": { "type": "string", "enum": ["yes", "no", "partial"], "description": "Whether the action can be undone." },
+    "reversibility_note": { "type": ["string", "null"], "description": "How to undo if reversible=partial." },
+    "idempotency_key": { "type": "string", "description": "Deterministic key: SHA-256(action_type + task_id + target + payload_hash). Used to prevent duplicate execution." },
+    "action_hash": { "type": "string", "description": "Approval hash: SHA-256(action_type + target + payload_canonical + task_id + timestamp_bucket). Changes with any payload modification." },
+    "standing_policy_id": { "type": ["string", "null"], "description": "ID of the standing policy that pre-authorizes this action, if any." }
+  },
+  "additionalProperties": false
+}

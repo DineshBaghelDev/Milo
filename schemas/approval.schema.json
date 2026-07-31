@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://milo-operator/schemas/approval.schema.json",
+  "title": "Approval",
+  "description": "An approval request and its resolution for an R3/R4 action.",
+  "type": "object",
+  "required": ["id", "task_id", "step_id", "action_hash", "action_summary", "target", "risk", "requested_at", "expires_at"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid" },
+    "task_id": { "type": "string", "format": "uuid" },
+    "step_id": { "type": "string", "format": "uuid" },
+    "action_hash": { "type": "string", "description": "Binds this approval to the exact action payload. Changes → re-approval required." },
+    "action_summary": { "type": "string", "description": "Human-readable summary shown in the approval message." },
+    "target": { "type": "string" },
+    "payload_preview": { "type": "string", "description": "Full content or diff shown to the owner at approval time." },
+    "risk": { "type": "string", "enum": ["R3", "R4"] },
+    "side_effects": { "type": "array", "items": { "type": "string" } },
+    "reversible": { "type": "string", "enum": ["yes", "no", "partial"] },
+    "reversibility_note": { "type": ["string", "null"] },
+    "requested_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time", "description": "Approval becomes void after this time. Default: 5 min for R3, 60 s for R4." },
+    "decision": { "type": ["string", "null"], "enum": ["approved", "denied", null] },
+    "decided_at": { "type": ["string", "null"], "format": "date-time" },
+    "decided_by": { "type": ["string", "null"], "description": "Channel identity of the approver." },
+    "authentication_strength": { "type": ["string", "null"], "enum": ["channel_ownership", "pin", "biometric", null] }
+  },
+  "additionalProperties": false
+}

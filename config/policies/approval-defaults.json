@@ -1,0 +1,90 @@
+{
+  "$schema": "../../schemas/approval-policy.schema.json",
+  "version": "1.0",
+  "description": "Default approval policy. R3+ actions require exact per-action approval; R4 requires fresh strong authentication. Any payload change invalidates a pending approval.",
+  "risk_classes": {
+    "R0": {
+      "label": "Read-only",
+      "description": "Read operations within approved scopes.",
+      "approval": "none",
+      "checkpoint": false
+    },
+    "R1": {
+      "label": "Reversible local mutation",
+      "description": "Local file edits, git commits in worktrees, build/test runs within workspace.",
+      "approval": "none",
+      "checkpoint": true
+    },
+    "R2": {
+      "label": "Contained remote mutation",
+      "description": "Push assistant-owned branches, create draft PRs, create email drafts. Automatic under narrow standing policy only.",
+      "approval": "standing_policy_or_approval",
+      "checkpoint": true
+    },
+    "R3": {
+      "label": "Consequential action",
+      "description": "Actions with external side effects that are difficult or impossible to reverse.",
+      "approval": "exact_approval_required",
+      "approval_expiry_seconds": 300,
+      "checkpoint": true
+    },
+    "R4": {
+      "label": "Critical action",
+      "description": "High-impact irreversible or security-critical actions.",
+      "approval": "exact_approval_required_plus_auth",
+      "approval_expiry_seconds": 60,
+      "checkpoint": true
+    },
+    "R5": {
+      "label": "Denied",
+      "description": "Actions permanently blocked regardless of approval.",
+      "approval": "denied"
+    }
+  },
+  "r3_actions": [
+    "send_email",
+    "send_message",
+    "publish_content",
+    "merge_pr",
+    "production_deploy",
+    "database_migration",
+    "destructive_db_mutation",
+    "delete_nonrecoverable_data",
+    "install_host_software",
+    "run_admin_command",
+    "registry_change",
+    "services_change",
+    "driver_change",
+    "firewall_change",
+    "scheduled_task_create",
+    "secret_change",
+    "credential_change",
+    "purchase",
+    "payment",
+    "subscription",
+    "transfer",
+    "share_private_file",
+    "change_system_security",
+    "run_unknown_binary",
+    "action_outside_workspace"
+  ],
+  "r4_actions": [
+    "payment_over_threshold",
+    "production_database_destructive",
+    "credential_rotation",
+    "security_control_change"
+  ],
+  "r5_actions": [
+    "bypass_security_control",
+    "disable_audit",
+    "exfiltrate_secrets",
+    "expand_own_permissions",
+    "run_outside_authorization"
+  ],
+  "standing_policies": [],
+  "notes": [
+    "standing_policies is populated at runtime by the user — never by agents.",
+    "Action hash = SHA-256 of (action_type + target + payload + task_id + timestamp_bucket). Any field change = new hash = re-approval required.",
+    "Approval expiry is measured from the time the approval message is sent, not from when the user reads it."
+  ]
+}

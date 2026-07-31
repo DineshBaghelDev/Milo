@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://milo-operator/schemas/agent-result.schema.json",
+  "title": "AgentResult",
+  "description": "Structured output returned by every agent at the end of its session.",
+  "type": "object",
+  "required": ["agent_run_id", "task_id", "step_id", "status", "summary"],
+  "properties": {
+    "agent_run_id": { "type": "string", "format": "uuid" },
+    "task_id": { "type": "string", "format": "uuid" },
+    "step_id": { "type": "string", "format": "uuid" },
+    "status": {
+      "type": "string",
+      "enum": ["succeeded", "succeeded_with_caveats", "blocked", "failed", "cancelled"],
+      "description": "Outcome of this agent run. Never a bare confidence score."
+    },
+    "summary": { "type": "string", "description": "Concise plain-English summary of what was done and what the outcome is." },
+    "caveats": { "type": "array", "items": { "type": "string" }, "description": "Known gaps, assumptions, or partial completions." },
+    "evidence_ids": { "type": "array", "items": { "type": "string", "format": "uuid" }, "description": "Evidence records created during this run." },
+    "actions_taken": { "type": "array", "items": { "$ref": "action.schema.json" }, "description": "R2+ actions taken during this run." },
+    "blocker": {
+      "type": ["object", "null"],
+      "properties": {
+        "reason": { "type": "string" },
+        "screenshot_path": { "type": ["string", "null"] },
+        "suggested_user_action": { "type": "string" }
+      },
+      "description": "Populated when status=blocked. Contains context for the takeover request."
+    },
+    "model_usage": {
+      "type": "object",
+      "properties": {
+        "model": { "type": "string" },
+        "turns": { "type": "integer" },
+        "prompt_tokens_estimate": { "type": ["integer", "null"] },
+        "completion_tokens_estimate": { "type": ["integer", "null"] }
+      }
+    },
+    "duration_seconds": { "type": "number" }
+  },
+  "additionalProperties": false
+}
