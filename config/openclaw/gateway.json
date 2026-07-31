@@ -21,7 +21,7 @@
     "backend": "sqlite",
     "path": "${USERPROFILE}/.openclaw/data/milo.db",
     "backup_on_start": true,
-    "backup_dir": "E:/Projects/Milo/ai-pc-operator/scripts/backup/snapshots"
+    "backup_dir": "E:/Projects/Milo/scripts/backup/snapshots"
   },
   "logging": {
     "level": "info",

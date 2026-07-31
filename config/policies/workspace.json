@@ -4,7 +4,7 @@
   "description": "Folder allowlist and denylist for the Milo AI PC Operator. Agents may only read/write within allowed paths. Denied paths are blocked regardless of allowlist overlap.",
   "allowed": [
     "E:\\Projects\\*",
-    "E:\\Projects\\Milo\\ai-pc-operator\\*",
+    "E:\\Projects\\Milo\\*",
     "%TEMP%\\milo-operator\\*",
     "%USERPROFILE%\\Downloads\\milo-quarantine\\*"
   ],
