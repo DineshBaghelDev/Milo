@@ -1,0 +1,33 @@
+"""
+Patches ~/.openclaw/openclaw.json with Milo-specific settings.
+Only writes keys that are confirmed valid in the OpenClaw config schema.
+"""
+import json, os
+
+config_path = os.path.expanduser(r"~\.openclaw\openclaw.json")
+
+with open(config_path, "r", encoding="utf-8") as f:
+    c = json.load(f)
+
+# ── 1. LM Studio as a local OpenAI-compat provider ────────────────────────────
+c.setdefault("models", {}).setdefault("providers", {})
+c["models"]["providers"]["lm-studio"] = {
+    "baseUrl": "http://127.0.0.1:1234/v1",
+    "api": "openai-completions",
+    "models": [
+        {
+            "id": "local",
+            "name": "Local (LM Studio)",
+            "contextWindow": 32768,
+            "maxTokens": 4096,
+            "cost": {"input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0}
+        }
+    ]
+}
+
+# Write back
+with open(config_path, "w", encoding="utf-8") as f:
+    json.dump(c, f, indent=2)
+
+print("openclaw.json patched")
+print(f"LM Studio provider: {c['models']['providers'].get('lm-studio', {}).get('baseUrl')}")
