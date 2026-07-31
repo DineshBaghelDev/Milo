@@ -57,7 +57,10 @@ Write-Host @"
 # ── Step 1: OpenClaw onboarding ───────────────────────────────────────────────
 Step 1 "OpenClaw gateway onboarding"
 Write-Host @"
-This runs openclaw's built-in guided setup. It will:
+Running on Windows native (not WSL2). OpenClaw works on Windows but recommends WSL2
+for the smoothest experience. We proceed native — it works fine for our use case.
+
+This will:
   • Create ~/.openclaw/ config and state directories
   • Generate a gateway pairing token
   • Install the Windows Task Scheduler daemon (auto-start on login)
@@ -67,6 +70,10 @@ When prompted for channels, SKIP them — we configure Telegram separately in St
 "@
 Pause-ForUser "Ready? Press Enter to run: openclaw onboard --install-daemon"
 openclaw onboard --install-daemon
+# If the above hangs (no TTY), exit and run it manually in your terminal:
+#   openclaw onboard --install-daemon
+# Or for fully non-interactive (skips prompts, uses defaults):
+#   openclaw onboard --non-interactive --accept-risk --install-daemon
 
 # ── Step 2: Telegram channel ──────────────────────────────────────────────────
 Step 2 "Telegram channel setup"
