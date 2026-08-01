@@ -12,7 +12,6 @@ import {
   evaluateAction,
   checkWorkspacePath,
   classifyAction,
-  computeActionHash,
 } from "../policy/index.mjs";
 
 const server = new McpServer({ name: "milo-policy", version: "0.1.0" });
@@ -36,11 +35,10 @@ server.tool(
   },
   async ({ actionType, target, payload, taskId, standingPolicies }) => {
     const result = evaluateAction({ actionType, target, payload, taskId, standingPolicies });
-    const actionHash = computeActionHash({ actionType, target, payload, taskId });
     return {
       content: [{
         type: "text",
-        text: JSON.stringify({ ...result, actionHash }, null, 2),
+        text: JSON.stringify(result, null, 2),
       }],
     };
   }
