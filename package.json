@@ -8,7 +8,7 @@
   },
   "scripts": {
     "policy-server": "node src/mcp/policy-server.mjs",
-    "test": "node --test src/**/*.test.mjs"
+    "test": "node --test tests/**/*.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0"
