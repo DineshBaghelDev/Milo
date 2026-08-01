@@ -1,10 +1,8 @@
 /**
  * Milo Policy MCP Server
- * Exposes policy enforcement and approval management as MCP tools
- * for the OpenClaw agent to call.
- *
- * Start: node src/mcp/policy-server.mjs
- * Register in OpenClaw gateway as an MCP server.
+ * Exposes risk classification, workspace checking, and notification routing
+ * to the OpenClaw agent. Approval execution is handled by OpenClaw natively —
+ * do NOT duplicate OpenClaw's exec approval system here.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -16,13 +14,6 @@ import {
   classifyAction,
   computeActionHash,
 } from "../policy/index.mjs";
-import {
-  requestApproval,
-  checkApproval,
-  recordDecision,
-  listPending,
-  clearApproval,
-} from "../approval/index.mjs";
 
 const server = new McpServer({ name: "milo-policy", version: "0.1.0" });
 
@@ -30,11 +21,11 @@ const server = new McpServer({ name: "milo-policy", version: "0.1.0" });
 
 server.tool(
   "evaluate_action",
-  "Evaluate whether a proposed action is allowed, requires approval, or is denied. Always call this before executing any consequential action.",
+  "Evaluate whether a proposed action is allowed, requires approval, or is denied. Call before any R1+ action. Returns: decision (allow|require_approval|deny), riskClass, reason, actionHash.",
   {
-    actionType: z.string().describe("Action type key, e.g. 'file_write_workspace', 'send_email', 'git_commit'"),
+    actionType: z.string().describe("Action type key, e.g. 'git_commit', 'send_email', 'file_write_workspace'"),
     target: z.string().optional().describe("Target resource — file path, email address, repo name, etc."),
-    payload: z.any().optional().describe("Action payload (will be hashed for approval binding)"),
+    payload: z.any().optional().describe("Action payload for hash computation"),
     taskId: z.string().describe("Owning task ID"),
     standingPolicies: z.array(z.object({
       actionType: z.string(),
@@ -75,7 +66,7 @@ server.tool(
 
 server.tool(
   "classify_action",
-  "Get the risk class (R0–R5) for an action type without executing the full policy evaluation.",
+  "Get the risk class (R0–R5) for an action type without full evaluation. Use for quick lookups.",
   {
     actionType: z.string().describe("Action type key"),
   },
@@ -87,116 +78,17 @@ server.tool(
   }
 );
 
-// ── Tool: request_approval ──────────────────────────────────────────────────
-
-server.tool(
-  "request_approval",
-  "Create a pending approval request for an R3/R4 action. Returns the action hash that must be verified before execution.",
-  {
-    actionType: z.string(),
-    target: z.string().optional(),
-    payload: z.any().optional(),
-    taskId: z.string(),
-    expirySeconds: z.number().optional().describe("How long this approval is valid. Defaults: R3=300s, R4=60s"),
-    payloadPreview: z.string().optional().describe("Human-readable summary of what will happen"),
-    reversible: z.boolean().optional().default(false),
-  },
-  async ({ actionType, target, payload, taskId, expirySeconds, payloadPreview, reversible }) => {
-    const record = requestApproval({ actionType, target, payload, taskId, expirySeconds, payloadPreview, reversible });
-    return {
-      content: [{ type: "text", text: JSON.stringify(record, null, 2) }],
-    };
-  }
-);
-
-// ── Tool: check_approval ────────────────────────────────────────────────────
-
-server.tool(
-  "check_approval",
-  "Verify that an owner approval is valid for the exact action hash. Call immediately before executing an approved action.",
-  {
-    actionHash: z.string().describe("The action hash returned by request_approval or evaluate_action"),
-    actionType: z.string(),
-    target: z.string().optional(),
-    payload: z.any().optional(),
-    taskId: z.string(),
-  },
-  async ({ actionHash, actionType, target, payload, taskId }) => {
-    const result = checkApproval({ actionHash, actionType, target, payload, taskId });
-    return {
-      content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
-    };
-  }
-);
-
-// ── Tool: record_decision ───────────────────────────────────────────────────
-
-server.tool(
-  "record_decision",
-  "Record the owner's approve/deny decision on a pending approval. Only call when the decision comes from a verified owner channel.",
-  {
-    actionHash: z.string(),
-    decision: z.enum(["approved", "denied"]),
-    decidedBy: z.string().describe("Channel/method: 'telegram:owner', 'control_ui', etc."),
-  },
-  async ({ actionHash, decision, decidedBy }) => {
-    const record = recordDecision({ actionHash, decision, decidedBy });
-    if (!record) {
-      return { content: [{ type: "text", text: JSON.stringify({ error: "Approval record not found" }) }] };
-    }
-    return { content: [{ type: "text", text: JSON.stringify(record, null, 2) }] };
-  }
-);
-
-// ── Tool: list_pending_approvals ────────────────────────────────────────────
-
-server.tool(
-  "list_pending_approvals",
-  "List all pending (undecided, unexpired) approval requests. Use to surface what the owner needs to decide.",
-  {},
-  async () => {
-    const pending = listPending();
-    return {
-      content: [{
-        type: "text",
-        text: pending.length === 0
-          ? "No pending approvals."
-          : JSON.stringify(pending, null, 2),
-      }],
-    };
-  }
-);
-
-// ── Tool: clear_approval ────────────────────────────────────────────────────
-
-server.tool(
-  "clear_approval",
-  "Remove a completed or cancelled approval from the pending store.",
-  {
-    actionHash: z.string(),
-  },
-  async ({ actionHash }) => {
-    const removed = clearApproval(actionHash);
-    return {
-      content: [{ type: "text", text: JSON.stringify({ removed }) }],
-    };
-  }
-);
-
 // ── Tool: should_notify ─────────────────────────────────────────────────────
 
 const DELIVERY_CLASS = {
-  // Send to Control UI only — never to Telegram
-  TRACE:     { telegram: false, urgent: false },
-  PROGRESS:  { telegram: false, urgent: false },
-  MILESTONE: { telegram: false, urgent: false },
-  // One batched digest when task completes
-  COMPLETION: { telegram: true, urgent: false, batchable: true },
-  // Immediate Telegram — bypass quiet hours
-  APPROVAL:  { telegram: true, urgent: true },
-  BLOCKER:   { telegram: true, urgent: true },
-  FAILURE:   { telegram: true, urgent: true },
-  SECURITY:  { telegram: true, urgent: true },
+  TRACE:      { telegram: false, urgent: false },
+  PROGRESS:   { telegram: false, urgent: false },
+  MILESTONE:  { telegram: false, urgent: false },
+  COMPLETION: { telegram: true,  urgent: false, batchable: true },
+  APPROVAL:   { telegram: true,  urgent: true  },
+  BLOCKER:    { telegram: true,  urgent: true  },
+  FAILURE:    { telegram: true,  urgent: true  },
+  SECURITY:   { telegram: true,  urgent: true  },
 };
 
 function isQuietHours() {
@@ -207,36 +99,34 @@ function isQuietHours() {
 
 server.tool(
   "should_notify",
-  "Decide whether to send a Telegram notification now based on delivery class and quiet hours. ALWAYS call this before sending any Telegram message.",
+  "Decide whether to send a Telegram notification based on delivery class and quiet hours. Call before EVERY Telegram message.",
   {
     deliveryClass: z.enum(["TRACE", "PROGRESS", "MILESTONE", "COMPLETION", "APPROVAL", "BLOCKER", "FAILURE", "SECURITY"])
       .describe("Notification delivery class"),
-    message: z.string().optional().describe("The message you plan to send (for logging only)"),
   },
-  async ({ deliveryClass, message }) => {
+  async ({ deliveryClass }) => {
     const policy = DELIVERY_CLASS[deliveryClass];
     const quiet = isQuietHours();
-    let send = policy.telegram;
+    const send = policy.telegram && (policy.urgent || !quiet);
 
-    // Urgent messages always go through, even during quiet hours
-    if (policy.telegram && !policy.urgent && quiet) {
-      send = false;
-    }
-
-    const result = {
-      send,
-      deliveryClass,
-      reason: !policy.telegram
-        ? "Control UI only — do not send to Telegram"
-        : policy.urgent
-          ? "Urgent — send immediately regardless of quiet hours"
-          : quiet
-            ? "Quiet hours (23:00–07:00 IST) — suppressing non-urgent notification"
-            : "Send to Telegram",
-      quietHours: quiet,
-      batchable: policy.batchable ?? false,
+    return {
+      content: [{
+        type: "text",
+        text: JSON.stringify({
+          send,
+          deliveryClass,
+          reason: !policy.telegram
+            ? "Control UI only — do not send to Telegram"
+            : policy.urgent
+              ? "Urgent — send immediately regardless of quiet hours"
+              : quiet
+                ? "Quiet hours (23:00–07:00 IST) — suppressing non-urgent notification"
+                : "Send to Telegram",
+          quietHours: quiet,
+          batchable: policy.batchable ?? false,
+        }, null, 2),
+      }],
     };
-    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
   }
 );
 
