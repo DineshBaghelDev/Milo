@@ -3,28 +3,35 @@
   "version": "1.0",
   "description": "Model routing table. Assigns the cheapest capable model to each task class. Local model is always preferred for non-reasoning work.",
   "providers": {
+    "moonshot": {
+      "endpoint": "https://api.moonshot.ai/v1",
+      "type": "openai_compatible",
+      "billing": "api_key",
+      "primary_model": "kimi-k2.6",
+      "_note": "Primary orchestration model. Configured via OpenClaw onboarding."
+    },
     "local": {
       "endpoint": "http://127.0.0.1:1234/v1",
       "type": "openai_compatible",
       "provider": "lm_studio",
       "billing": "free",
-      "_note": "LM Studio running locally. Endpoint exposed on loopback only."
+      "_note": "LM Studio running locally. Needs a model loaded. Used for routing, summaries, cheap work."
     },
     "codex": {
-      "type": "acp",
-      "harness": "codex",
+      "type": "mcp",
+      "command": "codex mcp-server",
       "auth": "chatgpt_subscription_oauth",
       "billing": "subscription",
       "auto_paid_overage": false,
-      "_note": "Codex CLI through OpenClaw ACP. Uses existing ChatGPT subscription — no API key billing."
+      "_note": "Codex CLI as MCP server. Already logged in via ChatGPT subscription."
     },
     "claude": {
-      "type": "acp",
-      "harness": "claude_code",
+      "type": "mcp",
+      "command": "claude mcp serve",
       "auth": "claude_subscription",
       "billing": "subscription",
       "auto_paid_overage": false,
-      "_note": "Claude Code CLI through OpenClaw ACP. Uses existing Claude subscription."
+      "_note": "Claude Code CLI as MCP server. Uses Claude subscription."
     }
   },
   "task_routing": {

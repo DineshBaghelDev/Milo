@@ -1,0 +1,18 @@
+{
+  "$schema": "../../schemas/repo-targets.schema.json",
+  "repos": [
+    {
+      "id": "milo",
+      "name": "Milo Operator",
+      "path": "E:\\Projects\\Milo",
+      "remote": "https://github.com/DineshBaghelDev/Milo.git",
+      "defaultBranch": "master",
+      "assistantBranchPrefix": "milo/",
+      "standingPolicies": [
+        "push_assistant_branch",
+        "create_draft_pr"
+      ],
+      "description": "This repo — Milo AI PC operator code, policies, schemas"
+    }
+  ]
+}
