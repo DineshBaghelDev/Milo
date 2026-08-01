@@ -56,6 +56,19 @@ c["mcp"]["servers"]["claude-code"] = {
     "env": {}
 }
 
+# Milo execution tools: email, GitHub, budget, digest
+# Set MILO_SMTP_USER and MILO_SMTP_PASS to enable email sending.
+c["mcp"]["servers"]["milo-tools"] = {
+    "command": "node",
+    "args": ["E:/Projects/Milo/src/mcp/tools-server.mjs"],
+    "env": {
+        "MILO_SMTP_HOST": "smtp.gmail.com",
+        "MILO_SMTP_PORT": "587",
+        "MILO_SMTP_USER": "",
+        "MILO_SMTP_PASS": ""
+    }
+}
+
 # ── 4. Whitelist all plugins (suppresses startup warning) ─────────────────────
 c.setdefault("plugins", {})["allow"] = [
     "acpx", "parallel", "moonshot", "telegram", "browser",
