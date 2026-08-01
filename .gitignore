@@ -15,6 +15,9 @@ openclaw-state/
 *.db
 *.db-shm
 *.db-wal
+# OpenClaw patch/config files generated during setup (may contain secrets)
+acp.patch.json5
+*.patch.json5
 
 # ── Browser profiles ─────────────────────────────────────────────────────────
 browser-profiles/
