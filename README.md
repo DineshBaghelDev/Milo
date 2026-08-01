@@ -53,10 +53,31 @@ openclaw onboard --install-daemon
 openclaw dashboard          # opens http://127.0.0.1:18789
 ```
 
+## Approval flow
+
+R3/R4 actions require owner approval before execution. The agent sends a Telegram message:
+
+```
+⚠️ Approval needed — [risk class]
+Action: [what it is about to do]
+Target: [who/what is affected]
+
+Reply yes to allow or no to cancel.
+```
+
+The agent pauses and waits for the reply in the same conversation. No custom IDs or approval tokens — approval is conversational. The policy engine (`src/policy/index.mjs`) classifies every action deterministically before any execution happens.
+
 ## Security model
 
 - Runs as a standard Windows user; administrator operations go through a separate approval-gated helper.
 - Workspace allowlist defined in `config/policies/workspace.json`.
-- All consequential actions (R3+) require exact approval with an action hash; approval is invalidated by any payload change.
+- All consequential actions (R3+) require conversational approval before execution.
+- R5 actions (bypass_security_control, exfiltrate_secrets, etc.) are permanently denied — no override path.
 - Emergency stop: `scripts/recovery/emergency-stop.ps1`.
 - No secrets in this repository — use OpenClaw SecretRefs.
+
+## Tests
+
+```powershell
+npm test    # runs tests/policy.test.mjs — 20 policy engine unit tests
+```
