@@ -57,35 +57,21 @@ def api(method, path, body=None, token=None):
         return e.code, json.loads(e.read())
 
 
-def start_n8n():
-    log("Starting n8n...")
-    env = os.environ.copy()
-    env["N8N_PORT"] = "5678"
-    env["N8N_HOST"] = "localhost"
-    env["N8N_PROTOCOL"] = "http"
-    env["N8N_EDITOR_BASE_URL"] = N8N_URL
-    env["WEBHOOK_URL"] = N8N_URL
-    # Skip telemetry
-    env["N8N_DIAGNOSTICS_ENABLED"] = "false"
-    env["N8N_VERSION_NOTIFICATIONS_ENABLED"] = "false"
+COMPOSE_FILE = os.path.normpath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "docker-compose.yml")
+)
 
-    if sys.platform == "win32":
-        proc = subprocess.Popen(
-            ["cmd.exe", "/c", "n8n", "start"],
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        )
-    else:
-        proc = subprocess.Popen(
-            ["n8n", "start"],
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-    log(f"n8n process PID: {proc.pid}")
-    return proc
+def start_n8n():
+    log("Starting n8n via Docker Compose...")
+    result = subprocess.run(
+        ["docker", "compose", "-f", COMPOSE_FILE, "up", "-d"],
+        capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        log(f"docker compose up failed:\n{result.stderr}")
+        sys.exit(1)
+    log("n8n container started")
+    return None  # no proc to track, Docker manages it
 
 
 def setup_owner(token=None):
