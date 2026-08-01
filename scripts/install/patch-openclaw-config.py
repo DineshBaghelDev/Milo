@@ -32,13 +32,36 @@ c.setdefault("channels", {}).setdefault("telegram", {})
 c["channels"]["telegram"]["dmPolicy"] = "allowlist"
 c["channels"]["telegram"]["allowFrom"] = ["6272398189"]  # Dinesh
 
-# ── 3. Milo policy MCP server ─────────────────────────────────────────────────
+# ── 3. MCP servers: Milo policy engine + Codex + Claude Code ─────────────────
 c.setdefault("mcp", {}).setdefault("servers", {})
+
+# Milo's deterministic policy/approval engine
 c["mcp"]["servers"]["milo-policy"] = {
     "command": "node",
     "args": ["E:/Projects/Milo/src/mcp/policy-server.mjs"],
     "env": {}
 }
+
+# Codex CLI (ChatGPT subscription) as coding agent
+c["mcp"]["servers"]["codex"] = {
+    "command": "codex",
+    "args": ["mcp-server"],
+    "env": {}
+}
+
+# Claude Code (Claude subscription) as architecture/review agent
+c["mcp"]["servers"]["claude-code"] = {
+    "command": "claude",
+    "args": ["mcp", "serve"],
+    "env": {}
+}
+
+# ── 4. Whitelist all plugins (suppresses startup warning) ─────────────────────
+c.setdefault("plugins", {})["allow"] = [
+    "acpx", "parallel", "moonshot", "telegram", "browser",
+    "canvas", "device-pair", "file-transfer", "memory-core",
+    "ollama", "phone-control", "talk-voice"
+]
 
 # Write back
 with open(config_path, "w", encoding="utf-8") as f:
@@ -47,3 +70,4 @@ with open(config_path, "w", encoding="utf-8") as f:
 print("openclaw.json patched")
 print(f"LM Studio provider: {c['models']['providers'].get('lm-studio', {}).get('baseUrl')}")
 print(f"MCP servers: {list(c['mcp']['servers'].keys())}")
+print(f"Telegram allowFrom: {c['channels']['telegram'].get('allowFrom')}")
