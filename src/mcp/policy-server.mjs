@@ -183,6 +183,63 @@ server.tool(
   }
 );
 
+// ── Tool: should_notify ─────────────────────────────────────────────────────
+
+const DELIVERY_CLASS = {
+  // Send to Control UI only — never to Telegram
+  TRACE:     { telegram: false, urgent: false },
+  PROGRESS:  { telegram: false, urgent: false },
+  MILESTONE: { telegram: false, urgent: false },
+  // One batched digest when task completes
+  COMPLETION: { telegram: true, urgent: false, batchable: true },
+  // Immediate Telegram — bypass quiet hours
+  APPROVAL:  { telegram: true, urgent: true },
+  BLOCKER:   { telegram: true, urgent: true },
+  FAILURE:   { telegram: true, urgent: true },
+  SECURITY:  { telegram: true, urgent: true },
+};
+
+function isQuietHours() {
+  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const h = now.getHours();
+  return h >= 23 || h < 7; // 23:00–07:00 IST
+}
+
+server.tool(
+  "should_notify",
+  "Decide whether to send a Telegram notification now based on delivery class and quiet hours. ALWAYS call this before sending any Telegram message.",
+  {
+    deliveryClass: z.enum(["TRACE", "PROGRESS", "MILESTONE", "COMPLETION", "APPROVAL", "BLOCKER", "FAILURE", "SECURITY"])
+      .describe("Notification delivery class"),
+    message: z.string().optional().describe("The message you plan to send (for logging only)"),
+  },
+  async ({ deliveryClass, message }) => {
+    const policy = DELIVERY_CLASS[deliveryClass];
+    const quiet = isQuietHours();
+    let send = policy.telegram;
+
+    // Urgent messages always go through, even during quiet hours
+    if (policy.telegram && !policy.urgent && quiet) {
+      send = false;
+    }
+
+    const result = {
+      send,
+      deliveryClass,
+      reason: !policy.telegram
+        ? "Control UI only — do not send to Telegram"
+        : policy.urgent
+          ? "Urgent — send immediately regardless of quiet hours"
+          : quiet
+            ? "Quiet hours (23:00–07:00 IST) — suppressing non-urgent notification"
+            : "Send to Telegram",
+      quietHours: quiet,
+      batchable: policy.batchable ?? false,
+    };
+    return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+  }
+);
+
 // ── Start server ────────────────────────────────────────────────────────────
 
 const transport = new StdioServerTransport();
