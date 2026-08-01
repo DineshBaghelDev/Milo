@@ -12,13 +12,27 @@ Codex handles bulk implementation. Claude Code handles decisions that require de
 - Debugging failures that Codex cannot resolve after 2 attempts.
 - Reviewing any change to `config/policies/` or `schemas/`.
 
+## Tool philosophy — OSS first, always
+
+**Before writing any custom code, check if a free OSS tool already does it.**
+
+- **n8n** — use for all workflow automation: email, GitHub, Calendar, Slack, webhooks, HTTP calls, 400+ integrations. Never hand-craft an email sender, GitHub client, or HTTP caller when n8n has it.
+- **OpenClaw plugins** — use built-in browser, memory-core, device-pair, etc. before writing custom adapters.
+- **Community MCP servers** — search npmjs.com/mcp or GitHub before writing a new MCP server.
+- **CLI tools** — `gh`, `git`, `pwsh`, `winget` are battle-tested. Wrap them; don't reimplement them.
+
+Only write custom code when there is **no good OSS equivalent** — the risk policy engine (`src/policy/`) is the right example: genuinely custom logic that no OSS tool provides.
+
+If you find yourself writing an HTTP client, an email sender, a file watcher, or a retry loop — stop and find the OSS tool first.
+
 ## Priority order for any task
 
-1. Read the relevant schema in `schemas/` and the agent definition in `agents/` before touching code.
-2. Check `docs/permissions.md` for the risk class of any action you are about to implement.
-3. Prefer deterministic code over prompt-based decisions for policy enforcement.
-4. Produce a minimal diff — do not refactor unrelated code.
-5. After changes, run available tests in `tests/` and report results.
+1. **Find the OSS tool.** Can n8n, an existing OpenClaw plugin, or a community MCP server do this?
+2. Read the relevant schema in `schemas/` and the agent definition in `agents/` before touching code.
+3. Check `docs/permissions.md` for the risk class of any action you are about to implement.
+4. Prefer deterministic code over prompt-based decisions for policy enforcement.
+5. Produce a minimal diff — do not refactor unrelated code.
+6. After changes, run available tests in `tests/` and report results.
 
 ## What NOT to do
 

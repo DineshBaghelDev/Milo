@@ -1,0 +1,45 @@
+{
+  "name": "Milo — Create GitHub Draft PR",
+  "nodes": [
+    {
+      "parameters": {
+        "toolDescription": "Create a draft GitHub pull request. Parameters: owner (string), repo (string), title (string), body (string), head (branch name), base (target branch, default master)."
+      },
+      "name": "MCP Server Trigger",
+      "type": "n8n-nodes-base.mcpTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "resource": "pullRequest",
+        "operation": "create",
+        "owner": "={{ $json.owner }}",
+        "repository": "={{ $json.repo }}",
+        "title": "={{ $json.title }}",
+        "body": "={{ $json.body }}",
+        "draft": true,
+        "additionalParameters": {
+          "head": "={{ $json.head }}",
+          "base": "={{ $json.base || 'master' }}"
+        }
+      },
+      "name": "GitHub",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [460, 300],
+      "credentials": {
+        "githubApi": {
+          "name": "GitHub (Milo)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "MCP Server Trigger": {
+      "main": [[{ "node": "GitHub", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" },
+  "tags": ["milo", "github", "r2"]
+}

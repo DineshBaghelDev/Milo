@@ -56,18 +56,16 @@ c["mcp"]["servers"]["claude-code"] = {
     "env": {}
 }
 
-# Milo execution tools: email, GitHub, budget, digest
-# Set MILO_SMTP_USER and MILO_SMTP_PASS to enable email sending.
-c["mcp"]["servers"]["milo-tools"] = {
-    "command": "node",
-    "args": ["E:/Projects/Milo/src/mcp/tools-server.mjs"],
-    "env": {
-        "MILO_SMTP_HOST": "smtp.gmail.com",
-        "MILO_SMTP_PORT": "587",
-        "MILO_SMTP_USER": "",
-        "MILO_SMTP_PASS": ""
-    }
-}
+# n8n MCP server — replaces hand-crafted milo-tools.
+# After starting n8n (port 5678) and activating workflows, paste the
+# MCP Server URL from each workflow's MCP Trigger node here.
+# Format: { "url": "http://localhost:5678/mcp/<workflow-id>/sse" }
+# For now, register as a placeholder so the key exists.
+# Uncomment and fill in the URL once n8n is running and workflows are imported.
+#
+# c["mcp"]["servers"]["n8n"] = {
+#     "url": "http://localhost:5678/mcp/YOUR_WORKFLOW_ID/sse"
+# }
 
 # ── 4. Whitelist all plugins (suppresses startup warning) ─────────────────────
 c.setdefault("plugins", {})["allow"] = [
