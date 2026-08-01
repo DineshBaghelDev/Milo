@@ -26,7 +26,13 @@ c["models"]["providers"]["lm-studio"] = {
     ]
 }
 
-# ── 2. Milo policy MCP server ─────────────────────────────────────────────────
+# ── 2. Telegram owner-only restriction ───────────────────────────────────────
+# allowFrom = [owner_telegram_user_id]. Bot rejects all other senders.
+c.setdefault("channels", {}).setdefault("telegram", {})
+c["channels"]["telegram"]["dmPolicy"] = "allowlist"
+c["channels"]["telegram"]["allowFrom"] = ["6272398189"]  # Dinesh
+
+# ── 3. Milo policy MCP server ─────────────────────────────────────────────────
 c.setdefault("mcp", {}).setdefault("servers", {})
 c["mcp"]["servers"]["milo-policy"] = {
     "command": "node",
